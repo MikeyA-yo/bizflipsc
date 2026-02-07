@@ -16,6 +16,7 @@ contract BizflipFactory is
 {
     uint256 private _currentTokenId;
     uint256 public mintFee;
+    uint256 private _collectedFees;
 
     struct PropertyDetails {
         uint256 tokenId;
@@ -106,8 +107,10 @@ contract BizflipFactory is
         uint256 price,
         PropertyType _propertyType
     ) external payable nonReentrant returns (uint256) {
-        if (msg.value < mintFee) revert InsufficientPayment();
+        if (msg.value != mintFee) revert InsufficientPayment();
         if (price == 0) revert InvalidPrice();
+
+        _collectedFees += msg.value;
 
         uint256 newTokenId = ++_currentTokenId;
 
@@ -257,8 +260,10 @@ contract BizflipFactory is
 
     // Withdraw collected fees
     function withdrawFees() external onlyOwner nonReentrant {
-        uint256 amount = address(this).balance;
+        uint256 amount = _collectedFees;
         require(amount > 0, "No fees");
+
+        _collectedFees = 0;
 
         (bool success, ) = payable(owner()).call{value: amount}("");
         if (!success) revert TransferFailed();
